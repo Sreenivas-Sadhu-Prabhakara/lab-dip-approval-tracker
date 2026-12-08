@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Lab-Dip Approval Tracker · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for dye houses and mills: log each buyer colour reference, link the trial dye recipes, track every lab dip through approve/reject with dates and comments, compute ΔE CMC and CIEDE2000 against the standard, and keep a record of exactly which recipe was approved.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Lab-Dip Approvals <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Textiles &amp; dyeing · India and the Philippines</p>
+    <h1>Lab-dip approval tracker</h1>
+    <p class="lede">A buyer sends a Pantone number or a swatch. The lab dyes options A, B and C, the courier goes, the reply comes back by email three weeks later as "B is close, a touch red" — and six months on nobody can say which recipe the buyer actually approved. This keeps the whole cycle on one record.</p>
+    <div class="who">
+      <span class="pill">Dye houses, mills, merchandisers</span>
+      <span class="pill reg">ISO 105-J03 (CMC) · ISO/CIE 11664-6 (CIEDE2000)</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <ol class="steps">
+      <li><strong>Log the buyer's colour standard.</strong> Buyer, reference (Pantone number or the buyer's own swatch code), colour name, the fabric quality, when it arrived and when approval is needed — plus, if you have them, the standard's CIELAB readings under each illuminant and the pass formula and tolerance the buyer works to.</li>
+      <li><strong>Link the trial recipe.</strong> Each recipe belongs to one standard: dye class, liquor ratio, process, and its lines in % on weight of fabric or g/L, held as exact decimals to four places. A correction is a new recipe that points at the one it corrects, and the tool lists what changed line by line.</li>
+      <li><strong>Track each lab dip.</strong> Round and option letter are assigned for you (round 2 opens once every dip in round 1 has been rejected or withdrawn), with sent date and courier docket. The buyer's decision is recorded with its date; a rejection must carry the buyer's comments, because the next correction is made against them.</li>
+      <li><strong>Check it instrumentally first.</strong> Enter the dip's readings and the tool computes ΔE against the standard under each illuminant, says whether it is inside the buyer's tolerance, breaks the difference into ΔL*, Δa*, Δb*, ΔC*, ΔH* and words ("redder, duller"), and warns when a dip passes in daylight but fails under store light — the usual sign of metamerism.</li>
+      <li><strong>Keep the approved record.</strong> Once approved, the recipe that went to the buyer is locked: it cannot be edited, only corrected into a new recipe. The approved-shade register lists every approved reference with its exact recipe and downloads as a CSV.</li>
+    </ol>
+
+    <h2>Worked example</h2>
+    <p>Brand A sends <code>Pantone 19-4052 TCX</code> on 2 March for a 30s cotton single jersey, needed by 20 March, CMC(2:1) tolerance 1.0. The standard reads <code>L* 30.20 a* 2.10 b* −32.50</code> under D65/10 and <code>30.00 −0.40 −30.90</code> under TL84/10.</p>
+    <p>Recipe <code>T1</code> — Reactive Navy 2.10 % owf, Reactive Red 0.15 % owf, salt 60 g/L — is dyed and sent as round 1 option A on 5 March. Its readings are <code>30.50 2.30 −32.00</code> (D65) and <code>30.10 1.50 −30.00</code> (TL84):</p>
+    <pre>Illuminant   ΔE CMC(2:1)   ΔL*    Δa*    Δb*    reads as
+D65/10           0.35     +0.30  +0.20  +0.50   yellower, duller, lighter, redder   pass
+TL84/10          1.61     +0.10  +1.90  +0.90   redder, yellower, duller, lighter   fail
+→ outside tolerance; passes under the primary illuminant but not under TL84 — possible metamerism</pre>
+    <p>The buyer rejects it on 9 March: "Too red under TL84". The board now shows the standard as <em>correction due</em> with that comment. The lab makes <code>T2</code> as a correction of T1 — the tool shows <code>Reactive Red 0.15 → 0.10 %owf</code> — sends it as round 2 option A, and the buyer approves it on 16 March. The approved register records <em>Brand A · Pantone 19-4052 TCX · single jersey → recipe T2</em>, approved in 2 rounds and 14 days from receipt of the standard.</p>
+
+    <h2>Who it's for</h2>
+    <p>Dye houses and process houses, knitting and weaving mills with an in-house lab, and the merchandisers between them and brand buyers — in India's textile clusters and in the Philippines' garment and textile exporters. It suits a lab that today keeps lab-dip status in a register book, a spreadsheet and an email inbox.</p>
+
+    <h2>The rules it implements</h2>
+    <ul>
+      <li><strong>CIELAB</strong> (ISO/CIE 11664-4) — readings are L*, a*, b* as a spectrophotometer reports them; a target and a sample are compared only under the same named illuminant/observer.</li>
+      <li><strong>CMC(l:c)</strong>, the textile colour-difference formula standardised in <strong>ISO 105-J03</strong>. It is not symmetric, so the buyer's standard is always the reference. CMC(2:1) and CMC(1:1) are offered.</li>
+      <li><strong>CIEDE2000</strong> (ISO/CIE 11664-6), with kL = kC = kH = 1. The implementation is checked against all published test pairs in Sharma, Wu and Dalal (2005).</li>
+      <li><strong>CIE76</strong> ΔE*ab, for buyers who still quote it.</li>
+      <li><strong>Chemical compliance (OEKO-TEX, ZDHC MRSL)</strong> — for a buyer who demands it, each recipe line carries a reference to the compliance document you hold, and the board counts lines with none. The tool records references; it does not check any chemical against any list.</li>
+    </ul>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/lab-dip-approval-tracker
+cd lab-dip-approval-tracker
+go build -o lab-dip-approval-tracker .
+./lab-dip-approval-tracker                      # then open http://127.0.0.1:8080/
+
+# another port or data file
+./lab-dip-approval-tracker -addr 127.0.0.1:8137 -data ~/labdips.json
+
+# run the tests
+go test ./...</pre>
+    <p>It binds to the loopback address, so nobody on your network can reach it unless you deliberately change <code>-addr</code>. Everything is stored in one JSON file, written atomically and readable only by you. It makes <strong>no outbound network call of any kind</strong>.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Board, most urgent first</h3><p>Late standards, then corrections due, dips to chase, dips with the buyer, then the rest. Average rounds and days to approval across approved standards.</p></div>
+      <div class="feat"><h3>Rounds and options</h3><p>Automatic round numbering and option letters, with a complete dated history on every dip.</p></div>
+      <div class="feat"><h3>Locked once sent</h3><p>What the buyer saw stays on record. Corrections are new recipes with a line-by-line diff from their parent.</p></div>
+      <div class="feat"><h3>ΔE in four formulas</h3><p>CMC(2:1), CMC(1:1), CIEDE2000 and CIE76, per illuminant, with metamerism warnings and correction words.</p></div>
+      <div class="feat"><h3>Exact recipe amounts</h3><p>Four-decimal amounts stored as integers — 0.1 + 0.2 is 0.30, never 0.30000000000000004.</p></div>
+      <div class="feat"><h3>CSV out</h3><p>The board and the approved-shade register download as spreadsheets; text that looks like a formula is defused.</p></div>
+    </div>
+
+    <h2>Scope and accuracy</h2>
+    <div class="note">
+      <p><strong>The buyer decides.</strong> An instrumental pass is advice to your colourist, not an approval: buyers also judge visually in a light booth. The tool records the buyer's decision as you enter it.</p>
+      <p><strong>Tolerances are the buyer's, not ours.</strong> The default of CMC(2:1) ≤ 1.0 is a common starting point this tool picked; take the formula and tolerance for each standard from the buyer's own colour manual — check current rules.</p>
+      <p>It does not read a spectrophotometer, convert between illuminants, compute readings from spectral data, suggest recipe corrections, or check dyes against the ZDHC MRSL or OEKO-TEX lists. There is no email or courier integration and no multi-user access. It is part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://github.com/Sreenivas-Sadhu-Prabhakara/lab-dip-approval-tracker">Source on GitHub</a> · <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

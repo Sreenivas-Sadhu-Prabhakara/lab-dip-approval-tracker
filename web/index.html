@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Lab-Dip Approval Tracker · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Lab-Dip Approvals <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Textiles &amp; dyeing · India and the Philippines</p>
+    <h1>Lab-dip approval tracker</h1>
+    <p class="lede">Every buyer colour reference, the trial recipes dyed against it, every dip sent with its round, option and courier, the buyer's decision and comments — and, at the end, a record of exactly which recipe was approved.</p>
+    <div class="who">
+      <span class="pill">Dye houses, mills, merchandisers</span>
+      <span class="pill reg">ISO 105-J03 CMC · ISO/CIE 11664-6 CIEDE2000</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="topline">
+    <div class="field">
+      <label for="company">Dye house <span class="hint">set under Settings</span></label>
+      <div class="inp"><input type="text" id="company" readonly></div>
+    </div>
+    <div class="field">
+      <label for="asof">As of <span class="hint">today, or another day</span></label>
+      <input type="date" id="asof">
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="board" aria-pressed="true">Board</button>
+    <button type="button" data-tab="standards" aria-pressed="false">Colour standards</button>
+    <button type="button" data-tab="recipes" aria-pressed="false">Recipes</button>
+    <button type="button" data-tab="dips" aria-pressed="false">Lab dips</button>
+    <button type="button" data-tab="approved" aria-pressed="false">Approved shades</button>
+    <button type="button" data-tab="delta" aria-pressed="false">ΔE check</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings &amp; data</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- board -->
+  <section class="card panel" id="panel-board">
+    <h2>Every colour standard, most urgent first</h2>
+    <div class="counts" id="counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown grid" id="board-table">
+        <thead><tr><th>Stage</th><th>Standard</th><th>Required by</th><th class="num">Rounds</th><th>With buyer</th><th>Last buyer comment</th><th>Approved recipe</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="board-empty" hidden>No colour standards yet. Add the first one under Colour standards.</p>
+    <p class="note">Late means past the required-by date and not yet approved. A dip is flagged for a chase once it has been with the buyer longer than your response window (<span id="resp-days"></span> days, set under Settings — this tool's own convention, not a rule). Average rounds and days count approved standards only.</p>
+    <div class="btnrow"><a class="btn ghost" id="board-csv" href="api/board.csv">Download the board (CSV)</a></div>
+  </section>
+
+  <!-- standards -->
+  <section class="card panel" id="panel-standards" hidden>
+    <h2>Buyer colour standards</h2>
+    <form id="std-form" autocomplete="off">
+      <input type="hidden" id="s-id">
+      <div class="row2">
+        <div class="field"><label for="s-buyer">Buyer</label><div class="inp"><input type="text" id="s-buyer" required></div></div>
+        <div class="field"><label for="s-ref">Colour reference <span class="hint">Pantone number, buyer swatch code</span></label><div class="inp"><input type="text" id="s-ref" required placeholder="Pantone 19-4052 TCX"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="s-name">Colour name <span class="hint">optional</span></label><div class="inp"><input type="text" id="s-name" placeholder="Classic Blue"></div></div>
+        <div class="field"><label for="s-article">Quality / article <span class="hint">the fabric the dip is made on</span></label><div class="inp"><input type="text" id="s-article" placeholder="30s cotton single jersey"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="s-received">Standard received on</label><input type="date" id="s-received"></div>
+        <div class="field"><label for="s-required">Approval required by</label><input type="date" id="s-required"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="s-formula">Pass formula <span class="hint">as the buyer's colour manual says</span></label><select id="s-formula"></select></div>
+        <div class="field"><label for="s-tol">Tolerance, ΔE <span class="hint">buyer's figure — check current rules</span></label><div class="inp"><input type="number" id="s-tol" min="0.01" max="20" step="0.01"></div></div>
+      </div>
+      <h3 class="sub">Target readings <span class="hint">optional · first row is the primary illuminant</span></h3>
+      <p class="hint">Type the standard's CIELAB values from your spectrophotometer, one row per illuminant/observer. Leave a row empty to skip it.</p>
+      <div id="s-targets"></div>
+      <label class="check" for="s-chem"><input type="checkbox" id="s-chem"> This buyer wants a chemical-compliance reference (OEKO-TEX / ZDHC MRSL document) against every dye and chemical</label>
+      <div class="field"><label for="s-notes">Notes</label><textarea id="s-notes"></textarea></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save standard</button>
+        <button class="btn ghost" type="reset" id="std-reset">Clear the form</button>
+      </div>
+    </form>
+    <h3 class="sub">On record</h3>
+    <div class="tablewrap">
+      <table class="breakdown grid" id="std-table">
+        <thead><tr><th>ID</th><th>Buyer / reference</th><th>Article</th><th>Formula</th><th>Targets</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- recipes -->
+  <section class="card panel" id="panel-recipes" hidden>
+    <h2>Trial recipes</h2>
+    <p class="hint">A recipe that has gone to the buyer is locked — what was sent stays on record. Make a correction instead: it becomes a new recipe that points at the one it corrects, and the changes are shown line by line.</p>
+    <form id="rcp-form" autocomplete="off">
+      <input type="hidden" id="r-id">
+      <div class="row2">
+        <div class="field"><label for="r-std">Colour standard</label><select id="r-std" required></select></div>
+        <div class="field"><label for="r-parent">Corrects <span class="hint">leave empty for a first trial</span></label><select id="r-parent"></select></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="r-code">Recipe code</label><div class="inp"><input type="text" id="r-code" required placeholder="LD-2603-T1"></div></div>
+        <div class="field"><label for="r-class">Dye class</label><div class="inp"><input type="text" id="r-class" placeholder="reactive"></div></div>
+        <div class="field"><label for="r-lr">Liquor ratio</label><div class="inp"><input type="text" id="r-lr" placeholder="1:10"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="r-made">Dyed on</label><input type="date" id="r-made"></div>
+        <div class="field"><label for="r-process">Process</label><div class="inp"><input type="text" id="r-process" placeholder="60 °C, 45 min, soap at 95 °C"></div></div>
+      </div>
+      <h3 class="sub">Recipe lines</h3>
+      <p class="hint">Amounts up to four decimal places, held exactly. Dyes in % on weight of fabric, auxiliaries in g/L. The compliance column is where you keep the supplier's OEKO-TEX / ZDHC document — the tool records the reference and checks nothing.</p>
+      <div id="r-lines"></div>
+      <div class="btnrow">
+        <button class="btn ghost" type="button" id="r-addline">Add a line</button>
+      </div>
+      <div class="field"><label for="r-notes">Notes</label><div class="inp"><input type="text" id="r-notes"></div></div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save recipe</button>
+        <button class="btn ghost" type="reset" id="rcp-reset">Clear the form</button>
+      </div>
+    </form>
+    <h3 class="sub">On record</h3>
+    <div class="tablewrap">
+      <table class="breakdown grid" id="rcp-table">
+        <thead><tr><th>Recipe</th><th>Standard</th><th>Lines</th><th class="num">Dye %</th><th>Changes from parent</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- lab dips -->
+  <section class="card panel" id="panel-dips" hidden>
+    <h2>Lab dips</h2>
+    <form id="dip-form" autocomplete="off">
+      <div class="row2">
+        <div class="field"><label for="d-std">Colour standard</label><select id="d-std" required></select></div>
+        <div class="field"><label for="d-rcp">Recipe dyed</label><select id="d-rcp" required></select></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="d-round">Round <span class="hint">blank = automatic</span></label><div class="inp"><input type="number" id="d-round" min="1" max="99" step="1"></div></div>
+        <div class="field"><label for="d-option">Option <span class="hint">blank = next letter</span></label><div class="inp"><input type="text" id="d-option" maxlength="4" placeholder="A"></div></div>
+        <div class="field"><label for="d-sent">Sent on <span class="hint">blank = still in the lab</span></label><input type="date" id="d-sent"></div>
+      </div>
+      <div class="field"><label for="d-courier">Courier and docket <span class="hint">optional</span></label><div class="inp"><input type="text" id="d-courier" placeholder="DHL 1234567890"></div></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Log this lab dip</button></div>
+    </form>
+    <div class="row2">
+      <div class="field"><label for="d-filter">Show</label>
+        <select id="d-filter">
+          <option value="open">Open — in the lab or with the buyer</option>
+          <option value="all">All lab dips</option>
+          <option value="decided">Decided</option>
+        </select>
+      </div>
+    </div>
+    <div id="dip-list"></div>
+  </section>
+
+  <!-- approved -->
+  <section class="card panel" id="panel-approved" hidden>
+    <h2>Approved shades — which recipe the buyer accepted</h2>
+    <div id="approved-list"></div>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/approved.csv">Download approved shades (CSV)</a>
+      <button class="btn ghost" type="button" id="approved-print">Print</button>
+    </div>
+  </section>
+
+  <!-- delta e -->
+  <section class="card panel" id="panel-delta" hidden>
+    <h2>ΔE check</h2>
+    <p class="hint">Two readings under the same illuminant, every formula at once. Nothing is saved. CMC depends on which colour is the standard, so put the buyer's reference first.</p>
+    <div class="row4"><strong>Standard</strong><input type="number" id="x-l1" step="0.01" placeholder="L*" aria-label="Standard L*"><input type="number" id="x-a1" step="0.01" placeholder="a*" aria-label="Standard a*"><input type="number" id="x-b1" step="0.01" placeholder="b*" aria-label="Standard b*"></div>
+    <div class="row4"><strong>Sample</strong><input type="number" id="x-l2" step="0.01" placeholder="L*" aria-label="Sample L*"><input type="number" id="x-a2" step="0.01" placeholder="a*" aria-label="Sample a*"><input type="number" id="x-b2" step="0.01" placeholder="b*" aria-label="Sample b*"></div>
+    <div class="btnrow"><button class="btn primary" type="button" id="x-run">Compare</button></div>
+    <div id="x-out"></div>
+  </section>
+
+  <!-- settings -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings and data</h2>
+    <div class="field"><label for="g-company">Dye house name</label><div class="inp"><input type="text" id="g-company"></div></div>
+    <div class="row3">
+      <div class="field"><label for="g-formula">Default formula</label><select id="g-formula"></select></div>
+      <div class="field"><label for="g-tol">Default tolerance, ΔE</label><div class="inp"><input type="number" id="g-tol" min="0.01" max="20" step="0.01"></div></div>
+      <div class="field"><label for="g-resp">Buyer response window</label><div class="inp has-suf"><input type="number" id="g-resp" min="1" max="365" step="1"><span class="suf">days</span></div></div>
+    </div>
+    <p class="hint">The defaults — CMC(2:1), tolerance 1.0, seven days — are a starting point this tool picked, not a requirement of any buyer or standard. Each standard carries its own formula and tolerance; take them from the buyer's colour manual.</p>
+    <div class="btnrow"><button class="btn primary" type="button" id="g-save">Save settings</button></div>
+    <h3 class="sub">Where your data lives</h3>
+    <p class="hint">One JSON file on this machine. Back it up by copying it. Nothing is sent anywhere.</p>
+    <pre id="data-file-full"></pre>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span>No network access. No accounts. Your register stays on this machine.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

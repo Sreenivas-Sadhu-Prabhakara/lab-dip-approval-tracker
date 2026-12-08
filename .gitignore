@@ -1,0 +1,16 @@
+# the built binary
+/lab-dip-approval-tracker
+/lab-dip-approval-tracker.exe
+
+# the register — a dye house's recipes and buyers, never commit them
+*-data.json
+*-data.json.tmp-*
+lab-dip-board.csv
+approved-shades.csv
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
